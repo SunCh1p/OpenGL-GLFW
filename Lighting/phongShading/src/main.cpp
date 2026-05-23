@@ -1,4 +1,12 @@
+/***
+ * file: src/main.cpp
+ * author: Connor Blaha
+ * last edited: 5/21/2026
+ * 
+***/
+//standard template library
 #include <iostream>
+#include <cmath>
 //third party
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -11,10 +19,13 @@
 #include <Shader.h>
 #include <TextureManager.h>
 #include <Camera.h>
+#include <Axis.h>
 
 //constants
 const int WIN_W{800};
 const int WIN_H{600};
+const double PI{3.141592653589793238463};
+const int DPS{20}; //degrees per second
 
 //camera vars
 float lastX{400}, lastY{300};
@@ -24,6 +35,9 @@ float fov{45.0f};
 glm::vec3 cameraPos{glm::vec3(0.0f,0.0f,3.0f)};
 glm::vec3 cameraFront{glm::vec3(0.0f, 0.0f, -1.0f)};
 glm::vec3 cameraUp{glm::vec3(0.0f, 1.0f, 0.0f)};
+
+//light vars
+glm::vec3 lightPos(1.2f, 1.0f, 2.0f);
 
 //deltaTime vars
 float deltaTime{0.0f}, lastFrame{0.0f};
@@ -35,9 +49,18 @@ void mouse_callback(GLFWwindow* window, double xpos, double ypos);
 void scroll_callback(GLFWwindow*, double xoffset, double yoffset);
 
 //custom objects used by program
-Shader cubeShader;
-TextureManager texManager;
+Shader lightShader; //shader for light object
+Shader lightCubeShader; //shader for light cube
+Shader lightAxisShader; //shader for axis
 Camera cam(cameraPos, cameraUp, yaw, pitch);
+
+//colors used by cube and light
+glm::vec3 coral(1.0f, 0.5f, 0.31f);
+glm::vec3 white(1.0f, 1.0f, 1.0f);
+
+//ambient strength used in shaders
+float ambientStrength{0.1f};
+
 
 int main(){
     glfwInit();
@@ -59,81 +82,115 @@ int main(){
     glViewport(0,0,WIN_W, WIN_H);
     glEnable(GL_DEPTH_TEST);
 
+    //load axis shader
+    lightAxisShader.registerShaderSource(ShaderTypes::VERTEX_SHADER, "assets/shaders/axis/vAxisShader.glsl");
+    lightAxisShader.registerShaderSource(ShaderTypes::FRAGMENT_SHADER, "assets/shaders/axis/fAxisShader.glsl");
+    lightAxisShader.compileShaders();
+
+    //load light shader
+    lightShader.registerShaderSource(ShaderTypes::VERTEX_SHADER, "assets/shaders/lighting/vlight.glsl");
+    lightShader.registerShaderSource(ShaderTypes::FRAGMENT_SHADER, "assets/shaders/lighting/flight.glsl");
+    lightShader.compileShaders();
+
+    //load light cube shader
+    lightCubeShader.registerShaderSource(ShaderTypes::VERTEX_SHADER, "assets/shaders/lighting/vlightCube.glsl");
+    lightCubeShader.registerShaderSource(ShaderTypes::FRAGMENT_SHADER, "assets/shaders/lighting/flightCube.glsl");
+    lightCubeShader.compileShaders();
+
     //register callbacks
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
     glfwSetScrollCallback(window, scroll_callback);
-    //load textures
-    texManager.loadTexture("kelp", "assets/images/kelp.jpg");
-    texManager.loadTexture("glowstone", "assets/images/glowstone.png");
-    //load shaders
-    cubeShader.registerShaderSource(ShaderTypes::VERTEX_SHADER, "assets/shaders/vCubeShader.glsl");
-    cubeShader.registerShaderSource(ShaderTypes::FRAGMENT_SHADER, "assets/shaders/fCubeShader.glsl");
-    cubeShader.compileShaders();
-    //tell opengl for eachsampler to which texture unit it belongs to
-    cubeShader.useShader();
-    glUniform1i(glGetUniformLocation(cubeShader.getID(),"texture1"), 0);
-    glUniform1i(glGetUniformLocation(cubeShader.getID(),"texture2"), 1);
 
     //capture cursor enabled
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
-    //set cube positions
-    glm::vec3 cubePositions[]{
-        glm::vec3( 0.0f,  0.0f,  0.0f), 
-        glm::vec3( 2.0f,  5.0f, -15.0f), 
-        glm::vec3(-1.5f, -2.2f, -2.5f),  
-        glm::vec3(-3.8f, -2.0f, -12.3f),  
-        glm::vec3( 2.4f, -0.4f, -3.5f),  
-        glm::vec3(-1.7f,  3.0f, -7.5f),  
-        glm::vec3( 1.3f, -2.0f, -2.5f),  
-        glm::vec3( 1.5f,  2.0f, -2.5f), 
-        glm::vec3( 1.5f,  0.2f, -1.5f), 
-        glm::vec3(-1.3f,  1.0f, -1.5f)  
-    };
     //create cube object
     Cube cube;
 
+    //create axis object
+    Axis axis(100.0f);
+
+    //get locations for uniforms
+    int axisModelLoc = glGetUniformLocation(lightAxisShader.getID(), "model");
+    int axisViewLoc = glGetUniformLocation(lightAxisShader.getID(), "view");
+    int axisProjectionLoc = glGetUniformLocation(lightAxisShader.getID(), "projection");
+
+    int lightModelLoc = glGetUniformLocation(lightShader.getID(), "model");
+    int lightViewLoc = glGetUniformLocation(lightShader.getID(), "view");
+    int lightProjectionLoc = glGetUniformLocation(lightShader.getID(), "projection");
+    int lightColor = glGetUniformLocation(lightShader.getID(), "lightColor");
+
+    int cubeModelLoc = glGetUniformLocation(lightCubeShader.getID(), "model");
+    int cubeViewLoc = glGetUniformLocation(lightCubeShader.getID(), "view");
+    int cubeProjectionLoc = glGetUniformLocation(lightCubeShader.getID(), "projection");
+    int cubeLightColor = glGetUniformLocation(lightCubeShader.getID(), "lightColor");
+    int cubeObjectColor = glGetUniformLocation(lightCubeShader.getID(), "objectColor");
+    int cubeLightPos = glGetUniformLocation(lightCubeShader.getID(), "lightPos");
+    int cubeViewPos = glGetUniformLocation(lightCubeShader.getID(), "viewPos");
+	
     while(!glfwWindowShouldClose(window)){
         processInput(window);
-        //clear screen and reset depth buffer
-        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        int modelLoc = glGetUniformLocation(cubeShader.getID(), "model");
-        int viewLoc = glGetUniformLocation(cubeShader.getID(), "view");
-        int projectionLoc = glGetUniformLocation(cubeShader.getID(), "projection");
-
+	//logic to handle light position orbit around the cube
+	//get new light position
+	glm::vec3 newLightPos{lightPos};
+	//r = sqrt(x^2 + y^2)
+	double radius = sqrt(pow(lightPos.x,2)+pow(lightPos.z,2));
+	//theta = atan2(y,x)
+	double rads = std::atan2(lightPos.z, lightPos.x);
+	//convert theta to degrees
+	double theta = rads*180.0/PI;
+	//increment theta by a set amount
+	theta += (DPS*deltaTime);
+	if(theta > 360.0) std::fmod(theta, 360.0);
+	//convert theta back to rads
+	rads = theta*PI/180.0;
+	//set new x and z
+	float newX = radius*cos(rads);
+	float newZ = radius*sin(rads);
+	//set x and z of lightpos while keeping y the same
+	lightPos.x = newX;
+	lightPos.z = newZ;
+	//now we need light position to move up and down using sin function
+	lightPos.y = sin(rads*4);
+        //view and projection transformations
         glm::mat4 view;
         view = cam.GetViewMatrix();
         glm::mat4 projection = glm::mat4(1.0f);
         projection = glm::perspective(glm::radians(cam.Zoom), 800.0f/600.0f, 0.1f, 100.0f);
+        //render
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texManager.getTexture("kelp"));
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, texManager.getTexture("glowstone"));
+	//draw the axis
+	lightAxisShader.useShader();
+        glm::mat4 model = glm::mat4(1.0f);
+        glUniformMatrix4fv(axisModelLoc, 1, GL_FALSE, glm::value_ptr(model));
+        glUniformMatrix4fv(axisViewLoc, 1, GL_FALSE, glm::value_ptr(view));
+        glUniformMatrix4fv(axisProjectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+	axis.draw();
 
-        //set view and projection matrices in cubeShader
-        cubeShader.useShader();
-        glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
-
-        //for each cube we want to draw, set model matrix and then draw the cube
-        for(size_t i{0}; i < 10; i++){
-            glm::mat4 model = glm::mat4(1.0f);
-            model = glm::translate(model, cubePositions[i]);
-            float angle{15.0f*i};
-            if(angle == 0.0f){
-                angle = 15.0f;
-            }
-            if(i%3==0){
-                angle *= -1.0f;
-            }
-            model = glm::rotate(model, (float)glfwGetTime()*glm::radians(angle), glm::vec3(0.5f, 1.0f, 0.0f));
-            glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
-            cube.draw();
-        }
+        //logic to draw light source
+        lightShader.useShader();
+        glUniform3f(lightColor, white.r, white.g, white.b);
+        glUniformMatrix4fv(lightViewLoc, 1, GL_FALSE, glm::value_ptr(view));
+        glUniformMatrix4fv(lightProjectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+        model = glm::translate(model, lightPos);
+        model = glm::scale(model, glm::vec3(0.2f));
+        glUniformMatrix4fv(lightModelLoc, 1, GL_FALSE, glm::value_ptr(model));
+        cube.draw();
+        
+        //logic to draw cube
+        lightCubeShader.useShader();
+        glUniform3f(cubeLightColor, white.r, white.g, white.b);
+        glUniform3f(cubeObjectColor, coral.r, coral.b, coral.g);
+        glUniformMatrix4fv(cubeViewLoc, 1, GL_FALSE, glm::value_ptr(view));
+        glUniformMatrix4fv(cubeProjectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+	glUniform3f(cubeLightPos, lightPos.x, lightPos.y, lightPos.z);
+	glUniform3f(cubeViewPos, cam.Position.x, cam.Position.y, cam.Position.z);
+        model = glm::mat4(1.0f);
+        glUniformMatrix4fv(cubeModelLoc, 1, GL_FALSE, glm::value_ptr(model));
+        cube.draw();
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -166,6 +223,12 @@ void processInput(GLFWwindow* window){
     }
     if(glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS){
         cam.ProcessKeyboard(Camera_Movement::RIGHT, deltaTime);
+    }
+    if(glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS){
+        cam.ProcessKeyboard(Camera_Movement::UP, deltaTime);
+    }
+    if(glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS){
+        cam.ProcessKeyboard(Camera_Movement::DOWN, deltaTime);
     }
 }
 

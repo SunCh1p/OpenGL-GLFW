@@ -7,6 +7,7 @@ target_sources(project
         src/main.cpp
         src/Camera.cpp
         src/Shader.cpp
+	src/Axis.cpp
 )
 target_include_directories(project PRIVATE include)
 

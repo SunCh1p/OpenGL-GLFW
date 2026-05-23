@@ -28,6 +28,7 @@ void Shader::compileShaders(){
         std::ifstream file;
         file.exceptions(std::ifstream::failbit | std::ifstream::badbit);
         try{
+            std::cout << m_shaderTypeToPath[ShaderTypes::VERTEX_SHADER] << std::endl;
             file.open(m_shaderTypeToPath[ShaderTypes::VERTEX_SHADER]);
             std::stringstream fileStream;
             fileStream << file.rdbuf();

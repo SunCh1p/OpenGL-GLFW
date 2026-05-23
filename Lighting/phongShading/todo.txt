@@ -1,0 +1,6 @@
+-Axis System
+-Improved movement 
+-Gouroud and Phong Shading of cube
+-gouroud and phong shading on textured cubes
+-Implement point lights, directional lights, and spotlights
+-Load models
