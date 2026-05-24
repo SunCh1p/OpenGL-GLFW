@@ -187,7 +187,6 @@ int main(){
         glUniformMatrix4fv(cubeViewLoc, 1, GL_FALSE, glm::value_ptr(view));
         glUniformMatrix4fv(cubeProjectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
 	glUniform3f(cubeLightPos, lightPos.x, lightPos.y, lightPos.z);
-	glUniform3f(cubeViewPos, cam.Position.x, cam.Position.y, cam.Position.z);
         model = glm::mat4(1.0f);
         glUniformMatrix4fv(cubeModelLoc, 1, GL_FALSE, glm::value_ptr(model));
         cube.draw();
