@@ -111,24 +111,6 @@ int main(){
     //create axis object
     Axis axis(100.0f);
 
-    //get locations for uniforms
-    int axisModelLoc = glGetUniformLocation(lightAxisShader.getID(), "model");
-    int axisViewLoc = glGetUniformLocation(lightAxisShader.getID(), "view");
-    int axisProjectionLoc = glGetUniformLocation(lightAxisShader.getID(), "projection");
-
-    int lightModelLoc = glGetUniformLocation(lightShader.getID(), "model");
-    int lightViewLoc = glGetUniformLocation(lightShader.getID(), "view");
-    int lightProjectionLoc = glGetUniformLocation(lightShader.getID(), "projection");
-    int lightColor = glGetUniformLocation(lightShader.getID(), "lightColor");
-
-    int cubeModelLoc = glGetUniformLocation(lightCubeShader.getID(), "model");
-    int cubeViewLoc = glGetUniformLocation(lightCubeShader.getID(), "view");
-    int cubeProjectionLoc = glGetUniformLocation(lightCubeShader.getID(), "projection");
-    int cubeLightColor = glGetUniformLocation(lightCubeShader.getID(), "lightColor");
-    int cubeObjectColor = glGetUniformLocation(lightCubeShader.getID(), "objectColor");
-    int cubeLightPos = glGetUniformLocation(lightCubeShader.getID(), "lightPos");
-    int cubeViewPos = glGetUniformLocation(lightCubeShader.getID(), "viewPos");
-	
     while(!glfwWindowShouldClose(window)){
         processInput(window);
 	//logic to handle light position orbit around the cube
@@ -165,30 +147,33 @@ int main(){
 	//draw the axis
 	lightAxisShader.useShader();
         glm::mat4 model = glm::mat4(1.0f);
-        glUniformMatrix4fv(axisModelLoc, 1, GL_FALSE, glm::value_ptr(model));
-        glUniformMatrix4fv(axisViewLoc, 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(axisProjectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+	lightAxisShader.setMat4("model", model);
+	lightAxisShader.setMat4("view", view);
+	lightAxisShader.setMat4("projection", projection);
 	axis.draw();
 
         //logic to draw light source
         lightShader.useShader();
-        glUniform3f(lightColor, white.r, white.g, white.b);
-        glUniformMatrix4fv(lightViewLoc, 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(lightProjectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
+	lightShader.setVec3("lightColor", white.r, white.g, white.b);
+	lightShader.setMat4("view", view);
+	lightShader.setMat4("projection", projection);
         model = glm::translate(model, lightPos);
         model = glm::scale(model, glm::vec3(0.2f));
-        glUniformMatrix4fv(lightModelLoc, 1, GL_FALSE, glm::value_ptr(model));
+	lightShader.setMat4("model", model);
         cube.draw();
         
         //logic to draw cube
         lightCubeShader.useShader();
-        glUniform3f(cubeLightColor, white.r, white.g, white.b);
-        glUniform3f(cubeObjectColor, coral.r, coral.b, coral.g);
-        glUniformMatrix4fv(cubeViewLoc, 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(cubeProjectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
-	glUniform3f(cubeLightPos, lightPos.x, lightPos.y, lightPos.z);
+	lightCubeShader.setVec3("lightColor", white.r, white.g, white.b);
+	lightCubeShader.setVec3("lightPos", lightPos.x, lightPos.y, lightPos.z);
+	lightCubeShader.setMat4("view", view);
+	lightCubeShader.setMat4("projection", projection);
         model = glm::mat4(1.0f);
-        glUniformMatrix4fv(cubeModelLoc, 1, GL_FALSE, glm::value_ptr(model));
+	lightCubeShader.setMat4("model", model);
+    	lightCubeShader.setVec3("material.ambient", 1.0f, 0.5f, 0.31f);
+    	lightCubeShader.setVec3("material.diffuse", 1.0f, 0.5f, 0.31f);
+    	lightCubeShader.setVec3("material.specular", 0.5f, 0.5f, 0.5f);
+    	lightCubeShader.setFloat("material.shininess", 32.0f);
         cube.draw();
 
         glfwSwapBuffers(window);
