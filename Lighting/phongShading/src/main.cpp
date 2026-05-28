@@ -15,6 +15,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/geometric.hpp>
 //local libraries
+#include <Colors.h>
 #include <Cube.h>
 #include <Shader.h>
 #include <TextureManager.h>
@@ -38,6 +39,10 @@ glm::vec3 cameraUp{glm::vec3(0.0f, 1.0f, 0.0f)};
 
 //light vars
 glm::vec3 lightPos(1.2f, 1.0f, 2.0f);
+glm::vec3 lightColor{Colors::WHITE};
+glm::vec3 lightAmbient(0.2f, 0.2, 0.2f);
+glm::vec3 lightDiffuse(0.5f, 0.5f, 0.5f);
+glm::vec3 lightSpecular(1.0f, 1.0f, 1.0f);
 
 //deltaTime vars
 float deltaTime{0.0f}, lastFrame{0.0f};
@@ -144,6 +149,13 @@ int main(){
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+	//logic to handle light color changes
+	lightColor.x = sin(glfwGetTime()*2.0f);
+	lightColor.y = sin(glfwGetTime()*0.7f);
+	lightColor.z = sin(glfwGetTime()*1.3f);
+	lightDiffuse = lightColor * glm::vec3(0.5f);
+	lightAmbient = lightDiffuse * glm::vec3(0.2f);
+
 	//draw the axis
 	lightAxisShader.useShader();
         glm::mat4 model = glm::mat4(1.0f);
@@ -154,7 +166,7 @@ int main(){
 
         //logic to draw light source
         lightShader.useShader();
-	lightShader.setVec3("lightColor", white.r, white.g, white.b);
+	lightShader.setVec3("lightColor", lightColor.x, lightColor.y, lightColor.z);
 	lightShader.setMat4("view", view);
 	lightShader.setMat4("projection", projection);
         model = glm::translate(model, lightPos);
@@ -164,7 +176,6 @@ int main(){
         
         //logic to draw cube
         lightCubeShader.useShader();
-	lightCubeShader.setVec3("lightColor", white.r, white.g, white.b);
 	lightCubeShader.setVec3("lightPos", lightPos.x, lightPos.y, lightPos.z);
 	lightCubeShader.setMat4("view", view);
 	lightCubeShader.setMat4("projection", projection);
@@ -174,6 +185,9 @@ int main(){
     	lightCubeShader.setVec3("material.diffuse", 1.0f, 0.5f, 0.31f);
     	lightCubeShader.setVec3("material.specular", 0.5f, 0.5f, 0.5f);
     	lightCubeShader.setFloat("material.shininess", 32.0f);
+	lightCubeShader.setVec3("light.ambient", lightAmbient.x, lightAmbient.y, lightAmbient.z);
+	lightCubeShader.setVec3("light.diffuse", lightDiffuse.x, lightDiffuse.y, lightDiffuse.z);
+	lightCubeShader.setVec3("light.specular", lightSpecular.x, lightSpecular.y, lightSpecular.z);
         cube.draw();
 
         glfwSwapBuffers(window);
