@@ -203,3 +203,27 @@ void Shader::setMat4(const std::string& uniformName, const glm::mat4& mat){
 	}
 	glUniformMatrix4fv(uniformLoc, 1, GL_FALSE, glm::value_ptr(mat));	
 }
+
+
+void Shader::setInt(const std::string& uniformName, const int& val){
+	int uniformLoc;
+	if(m_stringToUniformID.find(uniformName) == m_stringToUniformID.end()){
+		uniformLoc = glGetUniformLocation(m_ID, uniformName.c_str());
+		if(uniformLoc == -1){
+			std::cerr << uniformName + " shader location not found" << std::endl;
+			return;
+		}
+		m_stringToUniformID[uniformName] = uniformLoc;
+	}else {
+		uniformLoc = m_stringToUniformID[uniformName];
+	}
+	
+	//set the value of the shader
+	GLint currProgramID{0};
+	glGetIntegerv(GL_CURRENT_PROGRAM, &currProgramID);
+	if(currProgramID != m_ID){
+		std::cerr << "Must bound correct shader program before attempting to use uniforms" << std::endl;
+		return;
+	}
+	glUniform1f(uniformLoc, val);	
+}

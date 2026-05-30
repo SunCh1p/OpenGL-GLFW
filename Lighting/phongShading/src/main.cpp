@@ -44,6 +44,8 @@ glm::vec3 lightAmbient(0.2f, 0.2, 0.2f);
 glm::vec3 lightDiffuse(0.5f, 0.5f, 0.5f);
 glm::vec3 lightSpecular(1.0f, 1.0f, 1.0f);
 
+//textured cube var
+glm::vec3 texturedCubePos(3.0f, 0.5f, -3.0f);
 //deltaTime vars
 float deltaTime{0.0f}, lastFrame{0.0f};
 
@@ -57,7 +59,9 @@ void scroll_callback(GLFWwindow*, double xoffset, double yoffset);
 Shader lightShader; //shader for light object
 Shader lightCubeShader; //shader for light cube
 Shader lightAxisShader; //shader for axis
+Shader texturedCubeShader; //shader for textured cube
 Camera cam(cameraPos, cameraUp, yaw, pitch);
+TextureManager textureManager{};
 
 //colors used by cube and light
 glm::vec3 coral(1.0f, 0.5f, 0.31f);
@@ -102,6 +106,11 @@ int main(){
     lightCubeShader.registerShaderSource(ShaderTypes::FRAGMENT_SHADER, "assets/shaders/lighting/flightCube.glsl");
     lightCubeShader.compileShaders();
 
+    //load textured cube shader
+    texturedCubeShader.registerShaderSource(ShaderTypes::VERTEX_SHADER, "assets/shaders/texturedCube/vtexturedCube.glsl");
+    texturedCubeShader.registerShaderSource(ShaderTypes::FRAGMENT_SHADER, "assets/shaders/texturedCube/ftexturedCube.glsl");
+    texturedCubeShader.compileShaders();
+
     //register callbacks
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
@@ -113,8 +122,18 @@ int main(){
     //create cube object
     Cube cube;
 
+    //create textured cube object
+    TexCube texCube{};
+
     //create axis object
     Axis axis(100.0f);
+
+    //load container.jpg texture
+    textureManager.loadTexture("container", "/assets/images/container.jpg");
+
+    //tell textured cube shader what texture unit our sampler texture belongs to
+    texturedCubeShader.useShader();
+    texturedCubeShader.setInt("material.diffuse", 0);
 
     while(!glfwWindowShouldClose(window)){
         processInput(window);
@@ -189,6 +208,23 @@ int main(){
 	lightCubeShader.setVec3("light.diffuse", lightDiffuse.x, lightDiffuse.y, lightDiffuse.z);
 	lightCubeShader.setVec3("light.specular", lightSpecular.x, lightSpecular.y, lightSpecular.z);
         cube.draw();
+	
+	//logic to draw textured cube
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, textureManager.getTexture("container"));
+	texturedCubeShader.useShader();
+	texturedCubeShader.setVec3("lightPos", lightPos.x, lightPos.y, lightPos.z);
+	texturedCubeShader.setMat4("view", view);
+	texturedCubeShader.setMat4("projection", projection);
+	model = glm::translate(model, texturedCubePos);
+       	texturedCubeShader.setMat4("model", model);
+	texturedCubeShader.setVec3("material.ambient", 1.0f, 0.5f, 0.31f);
+	texturedCubeShader.setVec3("material.specular", 0.5f, 0.5f, 0.5f);
+	texturedCubeShader.setFloat("material.shininess", 32.0f);
+	texturedCubeShader.setVec3("light.ambient", lightAmbient.x, lightAmbient.y, lightAmbient.z);
+	texturedCubeShader.setVec3("light.diffuse", lightDiffuse.x, lightDiffuse.y, lightDiffuse.z);
+	texturedCubeShader.setVec3("light.specular", lightSpecular.x, lightSpecular.y, lightSpecular.z);
+	texCube.draw();	
 
         glfwSwapBuffers(window);
         glfwPollEvents();
