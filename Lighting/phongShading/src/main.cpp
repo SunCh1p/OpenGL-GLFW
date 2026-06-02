@@ -129,11 +129,13 @@ int main(){
     Axis axis(100.0f);
 
     //load container.jpg texture
-    textureManager.loadTexture("container", "/assets/images/container.jpg");
+    textureManager.loadTexture("container_diffuse", "/assets/images/container_diffuse.png");
+    textureManager.loadTexture("container_specular", "/assets/images/container_specular.png");
 
     //tell textured cube shader what texture unit our sampler texture belongs to
     texturedCubeShader.useShader();
     texturedCubeShader.setInt("material.diffuse", 0);
+    texturedCubeShader.setInt("material.specular", 1);
 
     while(!glfwWindowShouldClose(window)){
         processInput(window);
@@ -169,11 +171,11 @@ int main(){
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	//logic to handle light color changes
-	lightColor.x = sin(glfwGetTime()*2.0f);
-	lightColor.y = sin(glfwGetTime()*0.7f);
-	lightColor.z = sin(glfwGetTime()*1.3f);
-	lightDiffuse = lightColor * glm::vec3(0.5f);
-	lightAmbient = lightDiffuse * glm::vec3(0.2f);
+	//lightColor.x = sin(glfwGetTime()*2.0f);
+	//lightColor.y = sin(glfwGetTime()*0.7f);
+	//lightColor.z = sin(glfwGetTime()*1.3f);
+	//lightDiffuse = lightColor * glm::vec3(0.5f);
+	//lightAmbient = lightDiffuse * glm::vec3(0.2f);
 
 	//draw the axis
 	lightAxisShader.useShader();
@@ -194,33 +196,37 @@ int main(){
         cube.draw();
         
         //logic to draw cube
-        lightCubeShader.useShader();
-	lightCubeShader.setVec3("lightPos", lightPos.x, lightPos.y, lightPos.z);
-	lightCubeShader.setMat4("view", view);
-	lightCubeShader.setMat4("projection", projection);
+        //lightCubeShader.useShader();
+	//lightCubeShader.setVec3("lightPos", lightPos.x, lightPos.y, lightPos.z);
+	//lightCubeShader.setMat4("view", view);
+	//lightCubeShader.setMat4("projection", projection);
         model = glm::mat4(1.0f);
-	lightCubeShader.setMat4("model", model);
-    	lightCubeShader.setVec3("material.ambient", 1.0f, 0.5f, 0.31f);
-    	lightCubeShader.setVec3("material.diffuse", 1.0f, 0.5f, 0.31f);
-    	lightCubeShader.setVec3("material.specular", 0.5f, 0.5f, 0.5f);
-    	lightCubeShader.setFloat("material.shininess", 32.0f);
-	lightCubeShader.setVec3("light.ambient", lightAmbient.x, lightAmbient.y, lightAmbient.z);
-	lightCubeShader.setVec3("light.diffuse", lightDiffuse.x, lightDiffuse.y, lightDiffuse.z);
-	lightCubeShader.setVec3("light.specular", lightSpecular.x, lightSpecular.y, lightSpecular.z);
-        cube.draw();
+	//lightCubeShader.setMat4("model", model);
+    	//lightCubeShader.setVec3("material.ambient", 1.0f, 0.5f, 0.31f);
+    	//lightCubeShader.setVec3("material.diffuse", 1.0f, 0.5f, 0.31f);
+    	//lightCubeShader.setVec3("material.specular", 0.5f, 0.5f, 0.5f);
+    	//lightCubeShader.setFloat("material.shininess", 32.0f);
+	//lightCubeShader.setVec3("light.ambient", lightAmbient.x, lightAmbient.y, lightAmbient.z);
+	//lightCubeShader.setVec3("light.diffuse", lightDiffuse.x, lightDiffuse.y, lightDiffuse.z);
+	//lightCubeShader.setVec3("light.specular", lightSpecular.x, lightSpecular.y, lightSpecular.z);
+        //cube.draw();
 	
 	//logic to draw textured cube
-	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_2D, textureManager.getTexture("container"));
 	texturedCubeShader.useShader();
+	//vertex shader uniforms
 	texturedCubeShader.setVec3("lightPos", lightPos.x, lightPos.y, lightPos.z);
 	texturedCubeShader.setMat4("view", view);
 	texturedCubeShader.setMat4("projection", projection);
-	model = glm::translate(model, texturedCubePos);
+	//model = glm::translate(model, texturedCubePos);
        	texturedCubeShader.setMat4("model", model);
-	texturedCubeShader.setVec3("material.ambient", 1.0f, 0.5f, 0.31f);
-	texturedCubeShader.setVec3("material.specular", 0.5f, 0.5f, 0.5f);
-	texturedCubeShader.setFloat("material.shininess", 32.0f);
+	//fragment shaders vars
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, textureManager.getTexture("container_diffuse"));
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, textureManager.getTexture("container_specular"));
+	std::cout << "Diffuse ID: " << textureManager.getTexture("container_diffuse") << std::endl;
+	std::cout << "Specular ID: " << textureManager.getTexture("container_specular") << std::endl;
+	texturedCubeShader.setFloat("material.shininess", 64.0f);
 	texturedCubeShader.setVec3("light.ambient", lightAmbient.x, lightAmbient.y, lightAmbient.z);
 	texturedCubeShader.setVec3("light.diffuse", lightDiffuse.x, lightDiffuse.y, lightDiffuse.z);
 	texturedCubeShader.setVec3("light.specular", lightSpecular.x, lightSpecular.y, lightSpecular.z);
