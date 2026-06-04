@@ -225,5 +225,5 @@ void Shader::setInt(const std::string& uniformName, const int& val){
 		std::cerr << "Must bound correct shader program before attempting to use uniforms" << std::endl;
 		return;
 	}
-	glUniform1f(uniformLoc, val);	
+	glUniform1i(uniformLoc, val);	
 }

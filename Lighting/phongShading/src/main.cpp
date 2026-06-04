@@ -211,6 +211,10 @@ int main(){
 	//lightCubeShader.setVec3("light.specular", lightSpecular.x, lightSpecular.y, lightSpecular.z);
         //cube.draw();
 	
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, textureManager.getTexture("container_diffuse"));
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, textureManager.getTexture("container_specular"));
 	//logic to draw textured cube
 	texturedCubeShader.useShader();
 	//vertex shader uniforms
@@ -220,12 +224,6 @@ int main(){
 	//model = glm::translate(model, texturedCubePos);
        	texturedCubeShader.setMat4("model", model);
 	//fragment shaders vars
-	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_2D, textureManager.getTexture("container_diffuse"));
-	glActiveTexture(GL_TEXTURE1);
-	glBindTexture(GL_TEXTURE_2D, textureManager.getTexture("container_specular"));
-	std::cout << "Diffuse ID: " << textureManager.getTexture("container_diffuse") << std::endl;
-	std::cout << "Specular ID: " << textureManager.getTexture("container_specular") << std::endl;
 	texturedCubeShader.setFloat("material.shininess", 64.0f);
 	texturedCubeShader.setVec3("light.ambient", lightAmbient.x, lightAmbient.y, lightAmbient.z);
 	texturedCubeShader.setVec3("light.diffuse", lightDiffuse.x, lightDiffuse.y, lightDiffuse.z);
