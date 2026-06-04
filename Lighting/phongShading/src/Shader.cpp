@@ -227,3 +227,4 @@ void Shader::setInt(const std::string& uniformName, const int& val){
 	}
 	glUniform1i(uniformLoc, val);	
 }
+

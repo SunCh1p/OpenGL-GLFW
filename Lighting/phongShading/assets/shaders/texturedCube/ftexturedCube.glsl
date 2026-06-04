@@ -2,6 +2,7 @@
 struct Material{
 	sampler2D diffuse;
 	sampler2D specular;
+	sampler2D emission;
 	float shininess;
 };
 struct Light{
@@ -12,6 +13,8 @@ struct Light{
 
 uniform Light light;
 uniform Material material;
+uniform float emissionGlow;
+uniform float time;
 
 in vec2 TexCoords;
 in vec3 Normal;
@@ -32,8 +35,14 @@ void main(){
 	vec3 viewDir = normalize(-FragPos);
 	vec3 reflectDir = reflect(-lightDir, norm);
 	float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
-	vec3 specular = light.specular * spec * texture(material.specular, TexCoords).rgb;
+	vec3 specTex = texture(material.specular, TexCoords).rgb;
+	vec3 specular = light.specular * spec * specTex;
+	//emission
+	vec3 emission = vec3(0.0);
+	if(length(specTex) == 0){
+		emission = max(0.0,emissionGlow) * texture(material.emission, TexCoords+vec2(0.0,time)).rgb;
+	}
 	//result vector
-	vec3 result = ambient+diffuse+specular; 
+	vec3 result = ambient+diffuse+specular+emission; 
 	FragColor = vec4(result, 1.0);
 }

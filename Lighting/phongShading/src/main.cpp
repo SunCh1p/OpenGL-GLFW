@@ -44,8 +44,15 @@ glm::vec3 lightAmbient(0.2f, 0.2, 0.2f);
 glm::vec3 lightDiffuse(0.5f, 0.5f, 0.5f);
 glm::vec3 lightSpecular(1.0f, 1.0f, 1.0f);
 
-//textured cube var
-glm::vec3 texturedCubePos(3.0f, 0.5f, -3.0f);
+//textured cube vars
+std::vector<glm::vec3> texturedCubePositions{
+	{3.0f, 0.5f, -3.0f},
+	{0.0f, 0.0f, 0.0f,},
+	{1.0f, 2.0f, 0.0f},
+	{-1.0f, -2.0f, 0.0f},
+	{-3.0f, 0.0f, -3.0f}
+};
+
 //deltaTime vars
 float deltaTime{0.0f}, lastFrame{0.0f};
 
@@ -131,11 +138,13 @@ int main(){
     //load container.jpg texture
     textureManager.loadTexture("container_diffuse", "/assets/images/container_diffuse.png");
     textureManager.loadTexture("container_specular", "/assets/images/container_specular.png");
+    textureManager.loadTexture("container_emission", "/assets/images/emission.jpg");
 
     //tell textured cube shader what texture unit our sampler texture belongs to
     texturedCubeShader.useShader();
     texturedCubeShader.setInt("material.diffuse", 0);
     texturedCubeShader.setInt("material.specular", 1);
+    texturedCubeShader.setInt("material.emission", 2);
 
     while(!glfwWindowShouldClose(window)){
         processInput(window);
@@ -170,13 +179,6 @@ int main(){
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-	//logic to handle light color changes
-	//lightColor.x = sin(glfwGetTime()*2.0f);
-	//lightColor.y = sin(glfwGetTime()*0.7f);
-	//lightColor.z = sin(glfwGetTime()*1.3f);
-	//lightDiffuse = lightColor * glm::vec3(0.5f);
-	//lightAmbient = lightDiffuse * glm::vec3(0.2f);
-
 	//draw the axis
 	lightAxisShader.useShader();
         glm::mat4 model = glm::mat4(1.0f);
@@ -193,43 +195,34 @@ int main(){
         model = glm::translate(model, lightPos);
         model = glm::scale(model, glm::vec3(0.2f));
 	lightShader.setMat4("model", model);
-        cube.draw();
-        
-        //logic to draw cube
-        //lightCubeShader.useShader();
-	//lightCubeShader.setVec3("lightPos", lightPos.x, lightPos.y, lightPos.z);
-	//lightCubeShader.setMat4("view", view);
-	//lightCubeShader.setMat4("projection", projection);
-        model = glm::mat4(1.0f);
-	//lightCubeShader.setMat4("model", model);
-    	//lightCubeShader.setVec3("material.ambient", 1.0f, 0.5f, 0.31f);
-    	//lightCubeShader.setVec3("material.diffuse", 1.0f, 0.5f, 0.31f);
-    	//lightCubeShader.setVec3("material.specular", 0.5f, 0.5f, 0.5f);
-    	//lightCubeShader.setFloat("material.shininess", 32.0f);
-	//lightCubeShader.setVec3("light.ambient", lightAmbient.x, lightAmbient.y, lightAmbient.z);
-	//lightCubeShader.setVec3("light.diffuse", lightDiffuse.x, lightDiffuse.y, lightDiffuse.z);
-	//lightCubeShader.setVec3("light.specular", lightSpecular.x, lightSpecular.y, lightSpecular.z);
-        //cube.draw();
-	
+        cube.draw();		
+
+	//logic to draw textured cube
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, textureManager.getTexture("container_diffuse"));
 	glActiveTexture(GL_TEXTURE1);
 	glBindTexture(GL_TEXTURE_2D, textureManager.getTexture("container_specular"));
-	//logic to draw textured cube
+	glActiveTexture(GL_TEXTURE2);
+	glBindTexture(GL_TEXTURE_2D, textureManager.getTexture("container_emission"));
 	texturedCubeShader.useShader();
 	//vertex shader uniforms
 	texturedCubeShader.setVec3("lightPos", lightPos.x, lightPos.y, lightPos.z);
 	texturedCubeShader.setMat4("view", view);
 	texturedCubeShader.setMat4("projection", projection);
-	//model = glm::translate(model, texturedCubePos);
        	texturedCubeShader.setMat4("model", model);
 	//fragment shaders vars
 	texturedCubeShader.setFloat("material.shininess", 64.0f);
 	texturedCubeShader.setVec3("light.ambient", lightAmbient.x, lightAmbient.y, lightAmbient.z);
 	texturedCubeShader.setVec3("light.diffuse", lightDiffuse.x, lightDiffuse.y, lightDiffuse.z);
 	texturedCubeShader.setVec3("light.specular", lightSpecular.x, lightSpecular.y, lightSpecular.z);
-	texCube.draw();	
-
+	texturedCubeShader.setFloat("emissionGlow", sin(glfwGetTime()));
+	texturedCubeShader.setFloat("time", glfwGetTime());
+	for(auto pos: texturedCubePositions){
+		model = glm::translate(glm::mat4(1.0f), pos);	
+       		texturedCubeShader.setMat4("model", model);
+		texCube.draw();
+	}	
+        
         glfwSwapBuffers(window);
         glfwPollEvents();
         //calculate delta time
